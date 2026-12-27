@@ -348,8 +348,10 @@ public class MavenPom {
     }
 
     private void writeDocument(final File target, final Document doc) {
-        try (Writer w = Files.newBufferedWriter(target.toPath(), getSafeCharset(doc))) {
+        Charset charset = getSafeCharset(doc);
+        try (Writer w = Files.newBufferedWriter(target.toPath(), charset)) {
             OutputFormat format = OutputFormat.createPrettyPrint();
+            format.setEncoding(charset.name());
             XMLWriter writer = new XMLWriter(w, format);
             try {
                 writer.write(doc);

@@ -13,7 +13,9 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import org.apache.commons.io.FileUtils;
+import org.dom4j.io.SAXReader;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.jvnet.hudson.test.Issue;
@@ -172,6 +174,26 @@ class MavenPomTest {
         List<String> toConvert = Collections.emptyList();
         new MavenPom(folder).addDependencies(toAdd, toReplace, toAddTest, toReplaceTest, pluginGroupIds, toConvert);
         assertResourceEqualsXmlFile("demo-plugin-properties-pom-after.xml", pomFile);
+    }
+
+    @Test
+    void preservesDeclaredEncodingWhenAddingProperties(@TempDir File folder) throws Exception {
+        File pom = new File(folder, "pom.xml");
+        Files.writeString(pom.toPath(), """
+                <?xml version="1.0" encoding="ISO-8859-1"?>
+                <project><name>Intégration</name></project>
+                """, StandardCharsets.ISO_8859_1);
+
+        Properties properties = new Properties();
+        properties.setProperty("project.build.sourceEncoding", "ISO-8859-1");
+        new MavenPom(folder).addProperties(properties);
+
+        var document = new SAXReader().read(pom);
+        assertEquals("ISO-8859-1", document.getXMLEncoding());
+        assertEquals("Intégration", document.getRootElement().elementText("name"));
+        assertEquals(
+                "ISO-8859-1",
+                document.getRootElement().element("properties").elementText("project.build.sourceEncoding"));
     }
 
     private void assertResourceEqualsXmlFile(String resource, File pom) throws IOException, URISyntaxException {
